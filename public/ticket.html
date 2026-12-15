@@ -61,8 +61,9 @@
   const params = new URLSearchParams(location.search);
   const id = (params.get('id') || '').toUpperCase();
 
-  if (params.has('new')) showBanner("🎉 You're registered! Here's your entry pass.");
-  if (params.has('existing')) showBanner("You're already registered with that email — here's your pass.");
+  if (params.has('arrived')) showBanner("✓ You're checked in. Welcome to the graduation!");
+  else if (params.has('new')) showBanner("🎉 You're registered! Here's your entry pass.");
+  else if (params.has('existing')) showBanner("You're already registered with that email — here's your pass.");
   function showBanner(t) { $('#banner').textContent = t; $('#banner').classList.remove('hidden'); }
 
   api(`/api/ticket?id=${encodeURIComponent(id)}`).then(({ ticket: t }) => {

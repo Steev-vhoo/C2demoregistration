@@ -32,8 +32,8 @@
 
     <div class="grid">
       <section class="card" id="formCard">
-        <h2>Register to attend</h2>
-        <p class="muted small" style="margin:0">Takes under a minute. You'll get a QR entry pass right away.</p>
+        <h2 id="formTitle">Register to attend</h2>
+        <p class="muted small" style="margin:0" id="formSub">Takes under a minute. You'll get a QR entry pass right away.</p>
 
         <div id="closed" class="alert info hidden" style="margin-top:20px">Online registration is now closed. If you're attending, please speak to the team at the venue.</div>
 
@@ -105,8 +105,18 @@
     $('#orgInput').placeholder = guest ? 'Name of the graduate' : grad ? 'e.g. your business, employer or freelance brand' : 'Company, school or community';
   });
 
+  // Opened from the venue QR poster: register + check in in one step.
+  const venueCode = new URLSearchParams(location.search).get('checkin') || '';
+  const submitLabel = venueCode ? 'Register & check in' : 'Get my entry pass';
+  if (venueCode) {
+    $('#formTitle').textContent = 'Welcome! Check in here';
+    $('#formSub').textContent = "Fill this in and you're registered and checked in — no need to queue at the desk. Already registered? Use the same email.";
+    $('#submitBtn').textContent = submitLabel;
+    $('#formCard').scrollIntoView({ block: 'start' });
+  }
+
   api('/api/config').then((c) => {
-    if (!c.registrationOpen) { form.classList.add('hidden'); $('#closed').classList.remove('hidden'); }
+    if (!c.registrationOpen && !venueCode) { form.classList.add('hidden'); $('#closed').classList.remove('hidden'); }
   }).catch(() => {});
 
   function showErrors(fields = {}) {
@@ -136,13 +146,13 @@
 
     const btn = $('#submitBtn'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Registering…';
     try {
-      const r = await api('/api/register', { method: 'POST', body: d });
+      const r = await api('/api/register', { method: 'POST', body: { ...d, venueCode } });
       localStorage.setItem('grow-ticket', r.ticket.ticketId);
-      location.href = `/ticket?id=${encodeURIComponent(r.ticket.ticketId)}${r.existing ? '&existing=1' : '&new=1'}`;
+      location.href = `/ticket?id=${encodeURIComponent(r.ticket.ticketId)}${venueCode && r.checkedIn ? '&arrived=1' : r.existing ? '&existing=1' : '&new=1'}`;
     } catch (err) {
       showErrors(err.data?.fields);
       $('#formErr').textContent = err.message; $('#formErr').classList.remove('hidden');
-      btn.disabled = false; btn.textContent = 'Get my entry pass';
+      btn.disabled = false; btn.textContent = submitLabel;
     }
   });
 </script>

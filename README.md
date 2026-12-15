@@ -7,7 +7,8 @@ Every registration and check-in is written to a Google Sheet.
 |---|---|---|
 | `/` | Guests | Registration form → QR entry pass |
 | `/ticket?id=GROW-XXXXXX` | Guests | Their pass (QR, save as image, share link) |
-| `/checkin` | Staff (PIN) | Scan QR codes with the phone camera, search by name/email/phone, register walk-ins, live counts |
+| `/checkin` | Staff (PIN) | Scan QR codes with the phone camera, search by name/email/phone, register walk-ins, live counts, venue QR poster |
+| `/?checkin=CODE` | Guests at the venue | Register **and** check in in one step (reached by scanning the Venue QR poster) |
 
 **How it behaves**
 - Registering twice with the same email shows the existing pass (no duplicate rows), so it doubles as "find my ticket".
@@ -59,6 +60,8 @@ Edit [`public/event-config.js`](public/event-config.js) — date, time, venue, c
 Open `https://<your-site>/api/health?pin=YOUR_PIN`. It checks each setup step against Google and says what to fix.
 
 ## On the day
+
+- **Self check-in:** on `/checkin`, open the **Venue QR** tab and print or display it at the entrance. Guests scan it, fill in the form, and are registered and checked in at once (Source = `On-site`, Checked In By = `Self check-in`). People who registered earlier enter the same email and are checked in. The code comes from `CHECKIN_PIN`, so changing the PIN invalidates old posters.
 
 - Open `https://<your-site>/checkin` on each door phone, enter the PIN and a station name (e.g. *Main door – Kofi*).
 - Tap **Start camera** and point it at guests' QR codes. Green = welcome, amber = already checked in, red = not found.
