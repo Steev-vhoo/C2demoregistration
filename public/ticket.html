@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your entry pass · GROW Cohort 2 Graduation</title>
+  <meta name="theme-color" content="#29bbbc">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/event-config.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+</head>
+<body>
+  <div class="wrap" style="max-width:560px">
+    <header class="topbar">
+      <a href="/"><img src="/assets/mestx-logo.png" alt="MESTx"></a>
+      <a class="tag" href="/">Register someone else</a>
+    </header>
+
+    <div id="banner" class="alert info hidden" style="margin-bottom:18px;text-align:center"></div>
+    <div id="error" class="alert err hidden"></div>
+    <div id="loading" class="muted" style="text-align:center;padding:60px 0">Loading your pass…</div>
+
+    <article class="ticket hidden" id="ticket" style="animation:pop .35s ease-out">
+      <div class="t-top">
+        <div class="eyebrow" data-e="programme"></div>
+        <h2 data-e="title"></h2>
+        <div style="opacity:.9;margin-top:4px">Entry pass</div>
+      </div>
+      <div class="t-cut"></div>
+      <div class="t-body">
+        <p class="name" id="tName"></p>
+        <span class="cat" id="tCat"></span>
+        <div class="qr" id="tQr"></div>
+        <div class="code" id="tCode"></div>
+        <div class="muted small">Show this QR code at the entrance</div>
+        <div class="meta">
+          <div><span>Date</span><b data-e="date"></b></div>
+          <div><span>Time</span><b data-e="time"></b></div>
+          <div class="wide"><span>Venue</span><b data-e="venue"></b></div>
+        </div>
+        <div class="stamp hidden" id="tStamp"></div>
+      </div>
+    </article>
+
+    <div class="actions hidden" id="actions">
+      <button class="btn teal" id="dl">Save pass as image</button>
+      <button class="btn ghost" id="share">Copy ticket link</button>
+    </div>
+    <p class="muted small hidden" id="tip" style="text-align:center">Tip: take a screenshot too, in case there's no signal at the venue.</p>
+    <footer>MESTx · GROW Digital Marketing Programme</footer>
+  </div>
+
+<script src="/common.js"></script>
+<script>
+  const E = window.EVENT;
+  document.querySelectorAll('[data-e]').forEach((el) => (el.textContent = E[el.dataset.e]));
+  const params = new URLSearchParams(location.search);
+  const id = (params.get('id') || '').toUpperCase();
+
+  if (params.has('new')) showBanner("🎉 You're registered! Here's your entry pass.");
+  if (params.has('existing')) showBanner("You're already registered with that email — here's your pass.");
+  function showBanner(t) { $('#banner').textContent = t; $('#banner').classList.remove('hidden'); }
+
+  api(`/api/ticket?id=${encodeURIComponent(id)}`).then(({ ticket: t }) => {
+    $('#loading').classList.add('hidden');
+    $('#tName').textContent = t.fullName;
+    $('#tCat').textContent = t.category;
+    $('#tCode').textContent = t.ticketId;
+    $('#tQr').appendChild(drawQR(ticketUrl(t.ticketId), 440));
+    if (t.checkedIn) { $('#tStamp').textContent = `✓ Checked in · ${t.checkedInAt}`; $('#tStamp').classList.remove('hidden'); }
+    ['#ticket', '#actions', '#tip'].forEach((s) => $(s).classList.remove('hidden'));
+    localStorage.setItem('grow-ticket', t.ticketId);
+
+    $('#dl').onclick = async () => {
+      const c = await ticketImage(t);
+      const a = document.createElement('a');
+      a.download = `GROW-graduation-pass-${t.fullName.replace(/[^a-z0-9]+/gi, '-')}.png`;
+      a.href = c.toDataURL('image/png'); a.click();
+    };
+    $('#share').onclick = async () => {
+      const url = ticketUrl(t.ticketId);
+      if (navigator.share) { try { await navigator.share({ title: 'My GROW graduation pass', url }); return; } catch {} }
+      await navigator.clipboard.writeText(url); $('#share').textContent = 'Link copied ✓';
+    };
+  }).catch((err) => {
+    $('#loading').classList.add('hidden');
+    $('#error').innerHTML = `${esc(err.message)} <a href="/">Go to registration</a>`;
+    $('#error').classList.remove('hidden');
+  });
+</script>
+</body>
+</html>

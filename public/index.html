@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register · GROW Cohort 2 Graduation · MESTx</title>
+  <meta name="description" content="Register for the MESTx GROW Digital Marketing Programme Cohort 2 graduation and get your entry pass.">
+  <meta name="theme-color" content="#29bbbc">
+  <link rel="icon" href="/assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/event-config.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <img src="/assets/mestx-logo.png" alt="MESTx">
+      <a class="tag hidden" id="myTicketLink" href="#">View my ticket →</a>
+    </header>
+
+    <section class="hero">
+      <span class="eyebrow">🎓 <span data-e="programme"></span></span>
+      <h1 data-e="title"></h1>
+      <p data-e="blurb"></p>
+      <div class="facts">
+        <div class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span data-e="date"></span></div>
+        <div class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-e="time"></span></div>
+        <div class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-e="venue"></span></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card" id="formCard">
+        <h2>Register to attend</h2>
+        <p class="muted small" style="margin:0">Takes under a minute. You'll get a QR entry pass right away.</p>
+
+        <div id="closed" class="alert info hidden" style="margin-top:20px">Online registration is now closed. If you're attending, please speak to the team at the venue.</div>
+
+        <form id="regForm" novalidate>
+          <label data-f="fullName">Full name
+            <input name="fullName" autocomplete="name" required maxlength="120" placeholder="e.g. Ama Mensah">
+            <span class="field-err"></span>
+          </label>
+          <div class="row2">
+            <label data-f="email">Email
+              <input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+              <span class="field-err"></span>
+            </label>
+            <label data-f="phone"><span>Phone <span class="opt">(optional)</span></span>
+              <input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+233 …">
+              <span class="field-err"></span>
+            </label>
+          </div>
+          <div data-f="category">
+            <label style="margin-bottom:8px" id="catLabel">I'm attending as</label>
+            <div class="chips" id="chips" role="radiogroup" aria-labelledby="catLabel"></div>
+            <span class="field-err"></span>
+          </div>
+          <label data-f="organization"><span><span id="orgLabel">Organization</span> <span class="opt">(optional)</span></span>
+            <input name="organization" maxlength="160" id="orgInput" placeholder="Company, school or community">
+            <span class="field-err"></span>
+          </label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div id="formErr" class="alert err hidden" role="alert"></div>
+          <button class="btn teal block" id="submitBtn" type="submit">Get my entry pass</button>
+          <p class="muted small" style="margin:0">Your details are used only to manage attendance at this event.</p>
+        </form>
+      </section>
+
+      <aside class="card">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><b>1</b><div><strong>Register</strong><br><span class="muted small">Fill in the form. One registration per person — guests should register separately.</span></div></li>
+          <li><b>2</b><div><strong>Save your pass</strong><br><span class="muted small">Download the image or bookmark the ticket page. Already registered? Submit the same email to see your pass again.</span></div></li>
+          <li><b>3</b><div><strong>Show it at the door</strong><br><span class="muted small">We'll scan your QR code to check you in. You can also give your name or ticket code.</span></div></li>
+        </ol>
+      </aside>
+    </div>
+
+    <footer>
+      <span>MESTx · GROW Digital Marketing Programme</span><span id="contact"></span>
+    </footer>
+  </div>
+
+<script src="/common.js"></script>
+<script>
+  const E = window.EVENT;
+  document.querySelectorAll('[data-e]').forEach((el) => (el.textContent = E[el.dataset.e]));
+  if (E.contact) $('#contact').innerHTML = ` · <a href="mailto:${esc(E.contact)}">${esc(E.contact)}</a>`;
+
+  const last = localStorage.getItem('grow-ticket');
+  if (last) { const a = $('#myTicketLink'); a.href = `/ticket?id=${encodeURIComponent(last)}`; a.classList.remove('hidden'); }
+
+  const form = $('#regForm');
+  const CATS = ['Graduate', 'Guest of a graduate', 'Partner / Sponsor', 'Facilitator / Mentor', 'MESTx team', 'Media', 'Other'];
+  $('#chips').innerHTML = CATS.map((c) => `<label class="chip"><input type="radio" name="category" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('');
+
+  // The "organization" field changes meaning for guests.
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'category') return;
+    const guest = e.target.value === 'Guest of a graduate';
+    const grad = e.target.value === 'Graduate';
+    $('#orgLabel').textContent = guest ? "Graduate you're attending for" : grad ? 'Business or brand you work on' : 'Organization';
+    $('#orgInput').placeholder = guest ? 'Name of the graduate' : grad ? 'e.g. your business, employer or freelance brand' : 'Company, school or community';
+  });
+
+  api('/api/config').then((c) => {
+    if (!c.registrationOpen) { form.classList.add('hidden'); $('#closed').classList.remove('hidden'); }
+  }).catch(() => {});
+
+  function showErrors(fields = {}) {
+    form.querySelectorAll('[data-f]').forEach((el) => {
+      const msg = fields[el.dataset.f] || '';
+      el.classList.toggle('invalid', !!msg);
+      el.querySelector('.field-err').textContent = msg;
+    });
+  }
+
+  function localValidate(d) {
+    const f = {};
+    if (d.fullName.trim().length < 2) f.fullName = 'Please enter your full name.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) f.email = 'Please enter a valid email address.';
+    if (d.phone.trim() && !/^[+\d][\d\s()-]{6,}$/.test(d.phone.trim())) f.phone = 'Please enter a valid phone number.';
+    if (!d.category) f.category = 'Please choose how you are attending.';
+    return f;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    d.category = d.category || '';
+    const errs = localValidate(d);
+    showErrors(errs); $('#formErr').classList.add('hidden');
+    if (Object.keys(errs).length) { form.querySelector('.invalid input, .invalid')?.focus?.(); return; }
+
+    const btn = $('#submitBtn'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Registering…';
+    try {
+      const r = await api('/api/register', { method: 'POST', body: d });
+      localStorage.setItem('grow-ticket', r.ticket.ticketId);
+      location.href = `/ticket?id=${encodeURIComponent(r.ticket.ticketId)}${r.existing ? '&existing=1' : '&new=1'}`;
+    } catch (err) {
+      showErrors(err.data?.fields);
+      $('#formErr').textContent = err.message; $('#formErr').classList.remove('hidden');
+      btn.disabled = false; btn.textContent = 'Get my entry pass';
+    }
+  });
+</script>
+</body>
+</html>

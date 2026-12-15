@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Check-in desk · GROW Cohort 2 Graduation</title>
+  <meta name="theme-color" content="#0d2b2c">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/event-config.js"></script>
+  <script src="/vendor/jsQR.js" defer></script>
+  <style>
+    body { background: #eef5f5; }
+    .desk { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
+    .deskbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+    .deskbar img { height: 34px; }
+    .deskbar .who { font-size: 13px; color: var(--ink-2); text-align: right; }
+    .deskbar button { background: none; border: 0; color: var(--teal-600); font: inherit; font-size: 13px; cursor: pointer; padding: 0; text-decoration: underline; }
+
+    .stats { background: var(--ink); color: #fff; border-radius: 18px; padding: 18px 20px; display: grid; gap: 12px; }
+    .stats .big { display: flex; align-items: baseline; gap: 8px; }
+    .stats .big b { font-size: 40px; line-height: 1; }
+    .stats .big span { opacity: .75; }
+    .bar { height: 8px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--teal); border-radius: 99px; transition: width .4s; }
+    .cats { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; opacity: .85; }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-radius: 14px; padding: 5px; margin: 16px 0; box-shadow: var(--shadow); }
+    .tabs button { font: inherit; font-weight: 600; border: 0; background: none; padding: 11px 6px; border-radius: 10px; cursor: pointer; color: var(--ink-2); }
+    .tabs button[aria-selected="true"] { background: var(--teal); color: #fff; }
+
+    .scanner { position: relative; aspect-ratio: 1; max-height: 70vh; margin: 0 auto; background: #0b1f20; border-radius: 20px; overflow: hidden; display: grid; place-items: center; }
+    .scanner video { width: 100%; height: 100%; object-fit: cover; }
+    .scanner .frame { position: absolute; inset: 16%; border-radius: 22px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); outline: 3px solid rgba(255,255,255,.85); pointer-events: none; }
+    .scanner .start { position: absolute; display: grid; gap: 12px; justify-items: center; color: #fff; text-align: center; padding: 20px; }
+    .result { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; padding: 24px; animation: pop .2s ease-out; cursor: pointer; }
+    .result.ok { background: rgba(26,158,92,.96); } .result.already { background: rgba(201,138,7,.96); } .result.err { background: rgba(208,68,60,.96); }
+    .result .icon { font-size: 64px; line-height: 1; }
+    .result h3 { font-size: 30px; margin: 10px 0 4px; line-height: 1.15; }
+    .result p { margin: 0; font-size: 17px; opacity: .95; }
+    .manual { display: flex; gap: 8px; margin-top: 14px; }
+    .manual .btn { white-space: nowrap; }
+    .manual input { text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; letter-spacing: .05em; }
+
+    .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+    .person { background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 2px rgba(13,43,44,.06); }
+    .person .info { flex: 1; min-width: 0; }
+    .person .info b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .person .info small { color: var(--ink-2); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .person .done { color: var(--ok); font-weight: 600; font-size: 14px; white-space: nowrap; }
+    .person .btn { padding: 10px 14px; font-size: 14px; }
+    .filters { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .filters button { font: inherit; font-size: 13px; border: 1.5px solid var(--line); background: #fff; padding: 6px 12px; border-radius: 99px; cursor: pointer; }
+    .filters button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 500; box-shadow: var(--shadow); z-index: 10; max-width: 90vw; animation: pop .2s; }
+  </style>
+</head>
+<body>
+<div class="desk">
+  <header class="deskbar">
+    <img src="/assets/mestx-logo.png" alt="MESTx">
+    <div class="who hidden" id="who"><span id="stationName"></span><br><button id="logout">Lock desk</button></div>
+  </header>
+
+  <!-- PIN gate -->
+  <section class="card" id="gate" style="max-width:420px;margin:30px auto">
+    <h2>Check-in desk</h2>
+    <p class="muted small" style="margin:0">GROW Cohort 2 Graduation · staff only</p>
+    <form id="gateForm">
+      <label>Desk PIN<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+      <label><span>Station name <span class="opt">(shown in the sheet)</span></span><input name="station" maxlength="40" placeholder="e.g. Main door – Kofi"></label>
+      <div id="gateErr" class="alert err hidden"></div>
+      <button class="btn teal block" type="submit">Open desk</button>
+    </form>
+  </section>
+
+  <main id="app" class="hidden">
+    <section class="stats">
+      <div class="big"><b id="sIn">0</b><span>checked in of <b id="sReg" style="font-size:inherit">0</b> registered</span></div>
+      <div class="bar"><i id="sBar"></i></div>
+      <div class="cats" id="sCats"></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="scan" aria-selected="true">Scan</button>
+      <button role="tab" data-tab="search" aria-selected="false">Search</button>
+      <button role="tab" data-tab="walkin" aria-selected="false">Walk-in</button>
+    </nav>
+
+    <section data-panel="scan">
+      <div class="scanner" id="scanner">
+        <video id="video" playsinline muted class="hidden"></video>
+        <div class="frame hidden" id="frame"></div>
+        <div class="start" id="startCam">
+          <div style="font-size:42px">📷</div>
+          <button class="btn teal" id="camBtn">Start camera</button>
+          <small style="opacity:.7">Point at the QR code on the guest's pass</small>
+        </div>
+        <div class="result hidden" id="result"></div>
+      </div>
+      <form class="manual" id="manualForm">
+        <input id="manualCode" placeholder="Type ticket code" autocomplete="off" maxlength="40">
+        <button class="btn" type="submit">Check in</button>
+      </form>
+    </section>
+
+    <section data-panel="search" class="hidden">
+      <input id="q" type="search" placeholder="Search name, email, phone or ticket code" autocomplete="off">
+      <div class="filters" id="filters">
+        <button data-f="all" class="on">All</button><button data-f="out">Not yet in</button><button data-f="in">Checked in</button>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <section data-panel="walkin" class="hidden">
+      <div class="card">
+        <h2>Walk-in registration</h2>
+        <p class="muted small" style="margin:0">Registers the guest and checks them in at once.</p>
+        <form id="walkForm">
+          <label>Full name<input name="fullName" required maxlength="120"></label>
+          <div class="row2">
+            <label>Email<input name="email" type="email" required maxlength="160"></label>
+            <label><span>Phone <span class="opt">(optional)</span></span><input name="phone" type="tel" maxlength="30"></label>
+          </div>
+          <label>Attending as<select name="category" id="walkCat" required></select></label>
+          <label><span>Organization / graduate's name <span class="opt">(optional)</span></span><input name="organization" maxlength="160"></label>
+          <div id="walkErr" class="alert err hidden"></div>
+          <button class="btn teal block" type="submit">Register &amp; check in</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/common.js"></script>
+<script>
+  const CATS = ['Graduate', 'Guest of a graduate', 'Partner / Sponsor', 'Facilitator / Mentor', 'MESTx team', 'Media', 'Other'];
+  let pin = sessionStorage.getItem('grow-pin') || '';
+  let station = localStorage.getItem('grow-station') || '';
+  let people = [];
+  let filter = 'all';
+
+  const call = (path, opts = {}) => api(path, { ...opts, pin }).catch((e) => { if (e.status === 401) lock('PIN no longer valid.'); throw e; });
+
+  // ---------- gate ----------
+  $('#gateForm').station.value = station;
+  $('#gateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    pin = e.target.pin.value.trim(); station = e.target.station.value.trim();
+    try { await refresh(true); open(); }
+    catch (err) { $('#gateErr').textContent = err.message; $('#gateErr').classList.remove('hidden'); }
+  });
+  function open() {
+    sessionStorage.setItem('grow-pin', pin); localStorage.setItem('grow-station', station);
+    $('#gate').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#who').classList.remove('hidden');
+    $('#stationName').textContent = station || 'Check-in desk';
+  }
+  function lock(msg) {
+    stopCam(); pin = ''; sessionStorage.removeItem('grow-pin');
+    $('#app').classList.add('hidden'); $('#who').classList.add('hidden'); $('#gate').classList.remove('hidden');
+    $('#gateForm').pin.value = '';
+    if (msg) { $('#gateErr').textContent = msg; $('#gateErr').classList.remove('hidden'); }
+  }
+  $('#logout').onclick = () => lock();
+  if (pin) refresh(true).then(open).catch(() => {});
+
+  // ---------- data ----------
+  async function refresh(throwErr) {
+    try {
+      const d = await call('/api/attendees');
+      people = d.attendees; renderStats(d.stats); renderList();
+    } catch (e) { if (throwErr) throw e; }
+  }
+  setInterval(() => { if (pin && !document.hidden) refresh(); }, 20000);
+
+  function renderStats(s) {
+    $('#sIn').textContent = s.checkedIn; $('#sReg').textContent = s.registered;
+    $('#sBar').style.width = s.registered ? `${(100 * s.checkedIn) / s.registered}%` : 0;
+    $('#sCats').innerHTML = Object.entries(s.byCategory).map(([c, v]) => `<span>${esc(c)}: <b>${v.checkedIn}</b>/${v.registered}</span>`).join('');
+  }
+  function bumpLocal(a) {
+    const i = people.findIndex((p) => p.ticketId === a.ticketId);
+    if (i >= 0) people[i] = a; else people.unshift(a);
+    const stats = { registered: people.length, checkedIn: people.filter((p) => p.checkedIn).length, byCategory: {} };
+    for (const p of people) { const c = (stats.byCategory[p.category] ||= { registered: 0, checkedIn: 0 }); c.registered++; if (p.checkedIn) c.checkedIn++; }
+    renderStats(stats); renderList();
+  }
+
+  // ---------- tabs ----------
+  document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== b.dataset.tab));
+    if (b.dataset.tab !== 'scan') stopCam();
+    if (b.dataset.tab === 'search') { refresh(); $('#q').focus(); }
+  });
+
+  // ---------- check-in ----------
+  async function checkIn(code) {
+    try {
+      const r = await call('/api/checkin', { method: 'POST', body: { ticketId: code, station } });
+      bumpLocal(r.attendee);
+      return r;
+    } catch (e) { return { status: 'err', error: e.message }; }
+  }
+
+  function feedback(kind) {
+    try {
+      navigator.vibrate?.(kind === 'ok' ? 80 : [60, 60, 60]);
+      const ctx = (feedback.ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = kind === 'ok' ? 880 : kind === 'already' ? 520 : 220;
+      g.gain.setValueAtTime(.15, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .25);
+      o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .25);
+    } catch {}
+  }
+
+  let busy = false, lastCode = '', lastAt = 0, hideTimer;
+  function showResult(r) {
+    const el = $('#result'), a = r.attendee;
+    const kind = r.status === 'ok' ? 'ok' : r.status === 'already' ? 'already' : 'err';
+    el.className = `result ${kind}`;
+    el.innerHTML = kind === 'ok'
+      ? `<div class="icon">✓</div><h3>Welcome, ${esc(a.fullName)}!</h3><p>${esc(a.category)}${a.organization ? ' · ' + esc(a.organization) : ''}</p>`
+      : kind === 'already'
+      ? `<div class="icon">⚠︎</div><h3>${esc(a.fullName)}</h3><p>Already checked in at ${esc(a.checkedInAt)}${a.checkedInBy ? ' by ' + esc(a.checkedInBy) : ''}</p>`
+      : `<div class="icon">✕</div><h3>Not checked in</h3><p>${esc(r.error)}</p>`;
+    feedback(kind);
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideResult, kind === 'ok' ? 2200 : 3500);
+  }
+  function hideResult() { $('#result').classList.add('hidden'); busy = false; }
+  $('#result').onclick = hideResult;
+
+  $('#manualForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = $('#manualCode').value.trim(); if (!code) return;
+    busy = true; showResult({ status: 'err', error: 'Checking…' }); $('#result').className = 'result ok'; $('#result').innerHTML = '<div class="spinner" style="width:40px;height:40px;margin:auto"></div>';
+    const r = await checkIn(code.toUpperCase().startsWith('GROW-') ? code : `GROW-${code}`);
+    showResult(r); if (r.status !== 'err') $('#manualCode').value = '';
+  });
+
+  // ---------- camera scanning ----------
+  let stream, detector, raf, canvas, lastScan = 0;
+  $('#camBtn').onclick = startCam;
+  async function startCam() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+    } catch (e) {
+      return showResult({ status: 'err', error: 'Camera blocked. Allow camera access in your browser settings, or type the code below.' });
+    }
+    const v = $('#video'); v.srcObject = stream; await v.play();
+    v.classList.remove('hidden'); $('#frame').classList.remove('hidden'); $('#startCam').classList.add('hidden');
+    try {
+      if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] });
+    } catch {}
+    canvas = canvas || document.createElement('canvas');
+    tick();
+  }
+  function stopCam() {
+    cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); stream = null;
+    $('#video').classList.add('hidden'); $('#frame').classList.add('hidden'); $('#startCam').classList.remove('hidden');
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopCam(); });
+
+  async function tick() {
+    raf = requestAnimationFrame(tick);
+    const v = $('#video'), now = performance.now();
+    if (busy || !stream || v.readyState < 2 || now - lastScan < 160) return;
+    lastScan = now;
+    let text = null;
+    try {
+      if (detector) { const codes = await detector.detect(v); text = codes[0]?.rawValue; }
+      else if (window.jsQR) {
+        const s = Math.min(1, 720 / v.videoWidth); canvas.width = v.videoWidth * s; canvas.height = v.videoHeight * s;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        text = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })?.data;
+      }
+    } catch {}
+    if (!text || busy) return;
+    if (text === lastCode && Date.now() - lastAt < 5000) return; // same pass still in front of camera
+    lastCode = text; lastAt = Date.now(); busy = true;
+    const m = text.toUpperCase().match(/GROW-[A-Z0-9]{6}/);
+    showResult(m ? await checkIn(m[0]) : { status: 'err', error: "That QR code isn't a GROW graduation pass." });
+  }
+
+  // ---------- search ----------
+  $('#q').addEventListener('input', renderList);
+  $('#filters').onclick = (e) => {
+    if (!e.target.dataset.f) return; filter = e.target.dataset.f;
+    document.querySelectorAll('#filters button').forEach((b) => b.classList.toggle('on', b === e.target)); renderList();
+  };
+  function renderList() {
+    const q = $('#q').value.trim().toLowerCase();
+    let rows = people.filter((p) => filter === 'all' || (filter === 'in' ? p.checkedIn : !p.checkedIn));
+    if (q) rows = rows.filter((p) => [p.fullName, p.email, p.phone, p.ticketId, p.organization].some((v) => (v || '').toLowerCase().includes(q)));
+    rows.sort((a, b) => a.fullName.localeCompare(b.fullName));
+    const shown = rows.slice(0, 80);
+    $('#list').innerHTML = shown.map((p) => `
+      <div class="person">
+        <div class="info"><b>${esc(p.fullName)}</b><small>${esc(p.category)} · ${esc(p.ticketId)}${p.organization ? ' · ' + esc(p.organization) : ''}</small><small>${esc(p.email)}${p.phone ? ' · ' + esc(p.phone) : ''}</small></div>
+        ${p.checkedIn ? `<span class="done">✓ ${esc((p.checkedInAt || '').split(' ')[1]?.slice(0, 5) || 'In')}</span>` : `<button class="btn teal" data-id="${esc(p.ticketId)}">Check in</button>`}
+      </div>`).join('') + (rows.length > shown.length ? `<p class="muted small" style="text-align:center">${rows.length - shown.length} more — refine your search</p>` : '')
+      + (!rows.length ? `<p class="muted" style="text-align:center;padding:20px 0">No matches${q ? ` for “${esc(q)}”` : ''}. Use <b>Walk-in</b> to register them.</p>` : '');
+  }
+  $('#list').onclick = async (e) => {
+    const id = e.target.dataset?.id; if (!id) return;
+    e.target.disabled = true; e.target.innerHTML = '<span class="spinner"></span>';
+    const r = await checkIn(id);
+    toast(r.status === 'ok' ? `✓ ${r.attendee.fullName} checked in` : r.status === 'already' ? `${r.attendee.fullName} was already checked in` : r.error);
+    if (r.status === 'err') { e.target.disabled = false; e.target.textContent = 'Check in'; }
+  };
+
+  // ---------- walk-in ----------
+  $('#walkCat').innerHTML = '<option value="">Choose…</option>' + CATS.map((c) => `<option>${esc(c)}</option>`).join('');
+  $('#walkForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('button'); $('#walkErr').classList.add('hidden');
+    btn.disabled = true;
+    try {
+      const r = await call('/api/walkin', { method: 'POST', body: { ...Object.fromEntries(new FormData(f)), station } });
+      bumpLocal(r.attendee); f.reset(); toast(`✓ ${r.attendee.fullName} registered & checked in (${r.attendee.ticketId})`);
+    } catch (err) { $('#walkErr').textContent = err.message; $('#walkErr').classList.remove('hidden'); }
+    btn.disabled = false;
+  });
+
+  function toast(msg) {
+    document.querySelector('.toast')?.remove();
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+</script>
+</body>
+</html>
