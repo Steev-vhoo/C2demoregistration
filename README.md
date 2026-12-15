@@ -42,7 +42,8 @@ The app creates a `Registrations` tab with these columns on first use:
 |---|---|
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `client_email` from the JSON key |
 | `GOOGLE_PRIVATE_KEY` | `private_key` from the JSON key — paste the whole thing including `-----BEGIN PRIVATE KEY-----` and the `\n`s |
-| `GOOGLE_SHEET_ID` | the ID from step 1 |
+| `GOOGLE_SHEET_ID` | the ID from step 1 (or the whole sheet URL) |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | *(alternative to the email + key)* the entire contents of the JSON key file |
 | `CHECKIN_PIN` | a PIN for the check-in team, e.g. `482916` |
 | `SHEET_NAME` | *(optional)* tab name, default `Registrations` |
 | `REGISTRATION_OPEN` | *(optional)* `false` to close online registration |
@@ -52,6 +53,10 @@ The app creates a `Registrations` tab with these columns on first use:
 ## 3. Fill in the event details
 
 Edit [`public/event-config.js`](public/event-config.js) — date, time, venue, contact email — then commit and push. Vercel redeploys automatically.
+
+## Troubleshooting
+
+Open `https://<your-site>/api/health?pin=YOUR_PIN`. It checks each setup step against Google and says what to fix.
 
 ## On the day
 
