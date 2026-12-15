@@ -2,9 +2,9 @@
 window.EVENT = {
   programme: 'GROW Digital Marketing Programme',
   title: 'Cohort 2 Graduation',
-  date: 'Date to be announced',      // e.g. 'Saturday, 23 January 2027'
-  time: 'Time to be announced',      // e.g. '10:00 AM – 2:00 PM GMT'
-  venue: 'Venue to be announced',    // e.g. 'MEST Africa, Accra'
+  date: 'Tuesday, 15 December 2026',
+  time: '8:30 AM',
+  venue: 'Buro',
   blurb: 'Join us as we celebrate the second cohort of GROW digital marketers completing the programme. Register below to receive your entry pass.',
   contact: '',                       // e.g. 'grow@mestx.com' (shown in the footer if set)
 };
